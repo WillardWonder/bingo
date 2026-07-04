@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bellevue 4th of July Parade Bingo & Tote Board</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+<!-- Firebase (Realtime Database) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<style>
+  :root{
+    --paper:#EDE3CC;
+    --paper-dark:#E1D2A8;
+    --ink:#2B2118;
+    --barn:#A63D2F;
+    --barn-dark:#7E2E22;
+    --denim:#2F4858;
+    --mustard:#D4A017;
+    --grass:#5C7A4B;
+    --wood:#6B4A32;
+    --wood-dark:#3F2A1B;
+    --cream-card:#FBF6E9;
+    --line:#c9b98d;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(43,33,24,0.06) 1px, transparent 0);
+    background-size:22px 22px;
+    color:var(--ink);
+    font-family:'Source Serif 4', Georgia, serif;
+    min-height:100vh;
+    padding-bottom:60px;
+  }
+  h1,h2,h3,.display{
+    font-family:'Anton', sans-serif;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+  }
+  .mono{font-family:'IBM Plex Mono', monospace;}
+
+  /* Bunting */
+  .bunting{
+    height:26px;
+    width:100%;
+    background:
+      linear-gradient(135deg, var(--barn) 25%, transparent 25.5%) 0 0/20px 26px,
+      linear-gradient(-135deg, var(--denim) 25%, transparent 25.5%) 0 0/20px 26px;
+    background-repeat:repeat-x;
+    opacity:0.9;
+  }
+
+  .wrap{max-width:760px;margin:0 auto;padding:0 16px;}
+
+  header.top{
+    background:var(--wood-dark);
+    background-image: repeating-linear-gradient(100deg, rgba(255,255,255,0.03) 0 2px, transparent 2px 6px);
+    color:var(--cream-card);
+    padding:22px 16px 26px;
+    text-align:center;
+    border-bottom:6px solid var(--barn);
+  }
+  header.top .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:2px;
+    color:var(--mustard);
+    text-transform:uppercase;
+  }
+  header.top h1{
+    font-size:34px;
+    margin:6px 0 4px;
+    line-height:1.05;
+  }
+  header.top p{
+    margin:0;
+    font-family:'Source Serif 4', serif;
+    font-style:italic;
+    color:#e7dcc0;
+    font-size:14px;
+  }
+
+  /* Login */
+  #login-screen{max-width:420px;margin:40px auto;padding:0 16px;}
+  .ticket{
+    background:var(--cream-card);
+    border:2px dashed var(--barn);
+    border-radius:var(--radius);
+    padding:24px;
+    position:relative;
+  }
+  .ticket h2{color:var(--barn);font-size:22px;margin-top:0;}
+  .ticket label{display:block;font-size:13px;margin-bottom:6px;color:var(--wood-dark);font-weight:600;}
+  .ticket input[type=text]{
+    width:100%;padding:12px;font-size:16px;border:2px solid var(--wood);
+    border-radius:6px;font-family:'Source Serif 4',serif;background:#fff;
+  }
+  .btn{
+    display:inline-block;
+    font-family:'Anton',sans-serif;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+    background:var(--barn);
+    color:#fff;
+    border:none;
+    padding:12px 20px;
+    border-radius:6px;
+    cursor:pointer;
+    font-size:15px;
+    box-shadow:0 3px 0 var(--barn-dark);
+    transition:transform .05s ease;
+  }
+  .btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--barn-dark);}
+  .btn.secondary{background:var(--denim);box-shadow:0 3px 0 #1c303b;}
+  .btn.grass{background:var(--grass);box-shadow:0 3px 0 #3f5533;}
+  .btn:disabled{opacity:0.5;cursor:not-allowed;}
+  .btn-row{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;}
+
+  /* Tabs */
+  nav.tabs{
+    display:flex;
+    max-width:760px;
+    margin:0 auto;
+    position:sticky;top:0;z-index:10;
+  }
+  nav.tabs button{
+    flex:1;
+    padding:12px 6px;
+    border:none;
+    background:var(--paper-dark);
+    font-family:'Anton',sans-serif;
+    letter-spacing:0.5px;
+    font-size:13px;
+    color:var(--wood-dark);
+    cursor:pointer;
+    border-bottom:4px solid transparent;
+  }
+  nav.tabs button.active{
+    background:var(--cream-card);
+    border-bottom:4px solid var(--barn);
+    color:var(--barn);
+  }
+
+  section.panel{display:none;padding:18px 16px 8px;}
+  section.panel.active{display:block;}
+
+  .card-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;}
+  .card-header .who{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--wood-dark);}
+  .link-btn{background:none;border:none;text-decoration:underline;color:var(--denim);font-family:'Source Serif 4',serif;cursor:pointer;font-size:13px;padding:0;}
+
+  /* Bingo grid */
+  .bingo-grid{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:5px;
+    background:var(--wood-dark);
+    padding:6px;
+    border-radius:var(--radius);
+  }
+  .sq{
+    background:var(--cream-card);
+    aspect-ratio:1/1;
+    border-radius:5px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    font-size:10.5px;
+    line-height:1.15;
+    padding:5px;
+    cursor:pointer;
+    position:relative;
+    user-select:none;
+    border:1px solid var(--line);
+    transition:transform .08s ease;
+  }
+  .sq:active{transform:scale(0.96);}
+  .sq.marked{
+    background:var(--mustard);
+    color:var(--wood-dark);
+    font-weight:600;
+  }
+  .sq.marked::after{
+    content:"";
+    position:absolute;inset:0;
+    border-radius:5px;
+    box-shadow:inset 0 0 0 3px rgba(166,61,47,0.6);
+  }
+  .sq.free{
+    background:var(--denim);
+    color:#fff;
+    font-family:'Anton',sans-serif;
+    font-size:11px;
+  }
+  .bingo-banner{
+    display:none;
+    background:var(--barn);
+    color:#fff;
+    text-align:center;
+    padding:14px;
+    border-radius:8px;
+    margin-bottom:14px;
+    font-family:'Anton',sans-serif;
+    font-size:20px;
+    letter-spacing:1px;
+    animation:pop .3s ease;
+  }
+  .bingo-banner.show{display:block;}
+  @keyframes pop{from{transform:scale(0.7);opacity:0;}to{transform:scale(1);opacity:1;}}
+
+  /* Sportsbook */
+  .market{
+    background:var(--cream-card);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:14px;
+    margin-bottom:12px;
+  }
+  .market h3{font-size:15px;margin:0 0 4px;color:var(--wood-dark);}
+  .market .sub{font-size:12px;color:#6b5c3f;margin-bottom:10px;font-style:italic;}
+  .pick-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
+  .pick-btn{
+    flex:1;
+    min-width:90px;
+    padding:10px 8px;
+    border-radius:6px;
+    border:2px solid var(--wood);
+    background:#fff;
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:700;
+    cursor:pointer;
+    font-size:13px;
+    text-align:center;
+  }
+  .pick-btn.selected{background:var(--grass);color:#fff;border-color:#3f5533;}
+  .tally{font-size:12px;color:var(--wood-dark);font-family:'IBM Plex Mono',monospace;}
+  .tally b{color:var(--barn);}
+  .result-line{
+    margin-top:8px;
+    font-size:12px;
+    background:var(--paper-dark);
+    padding:6px 8px;
+    border-radius:5px;
+    font-family:'IBM Plex Mono',monospace;
+  }
+  .picks-list{margin-top:8px;font-size:12px;color:#6b5c3f;}
+
+  /* Tote board leaderboard */
+  .toteboard{
+    background:var(--wood-dark);
+    background-image:repeating-linear-gradient(95deg, rgba(255,255,255,0.035) 0 3px, transparent 3px 9px);
+    border-radius:10px;
+    padding:14px;
+  }
+  .toteboard h3{color:var(--mustard);text-align:center;font-size:16px;margin:0 0 12px;}
+  .trow{
+    display:flex;align-items:center;gap:10px;
+    background:#241a10;
+    border-radius:6px;
+    padding:8px 10px;
+    margin-bottom:6px;
+  }
+  .trow .rank{
+    font-family:'Anton',sans-serif;color:var(--mustard);width:22px;text-align:center;
+  }
+  .trow .name{flex:1;color:#f4ecd8;font-family:'Source Serif 4',serif;font-size:14px;}
+  .trow .name .crown{margin-left:4px;}
+  .trow .flip{
+    background:#000;
+    color:#4dff88;
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:700;
+    padding:4px 8px;
+    border-radius:4px;
+    font-size:13px;
+    min-width:34px;
+    text-align:center;
+  }
+  .empty-note{color:#e7dcc0;text-align:center;font-size:13px;padding:14px;font-style:italic;}
+
+  .admin-box{
+    margin-top:20px;
+    border-top:2px dashed var(--wood);
+    padding-top:14px;
+  }
+  .admin-box summary{cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#8a7a54;}
+  .admin-market{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap;}
+  .admin-market label{font-size:12px;flex:1;min-width:160px;}
+  .admin-market input, .admin-market select{padding:6px;border-radius:4px;border:1px solid var(--wood);font-family:'IBM Plex Mono',monospace;}
+
+  footer.credits{
+    text-align:center;
+    font-size:11px;
+    color:#8a7a54;
+    padding:20px 16px 0;
+    font-family:'IBM Plex Mono',monospace;
+  }
+  .toast{
+    position:fixed;bottom:16px;left:50%;transform:translateX(-50%);
+    background:var(--ink);color:#fff;padding:10px 18px;border-radius:20px;
+    font-size:13px;z-index:99;opacity:0;transition:opacity .3s;
+    max-width:90vw;text-align:center;
+  }
+  .toast.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<div class="bunting"></div>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="ticket">
+    <div class="eyebrow mono" style="color:var(--barn);font-size:11px;letter-spacing:2px;">ADMIT ONE (1) FAMILY MEMBER</div>
+    <h2>Bellevue Parade Bingo</h2>
+    <p style="font-size:13px;color:#5c4c30;margin-top:-6px;">Sign in below. No committing tractor fraud.</p>
+    <label for="nameInput">What do we call you?</label>
+    <input type="text" id="nameInput" placeholder="e.g. Aunt Carol" maxlength="24">
+    <div class="btn-row">
+      <button class="btn" onclick="joinGame()">Take my seat</button>
+    </div>
+    <p style="font-size:11px;color:#8a7a54;margin-top:14px;">By joining you agree to heckle the marching band respectfully.</p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none;">
+  <header class="top">
+    <div class="eyebrow">Bellevue, Iowa &middot; July 4th</div>
+    <h1>Parade Bingo &amp;<br>Tote Board</h1>
+    <p>Est. whenever someone first got bored during the fire trucks</p>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="bingo">Bingo Card</button>
+    <button class="tab-btn" data-tab="book">Sportsbook</button>
+    <button class="tab-btn" data-tab="board">Tote Board</button>
+  </nav>
+
+  <div class="wrap">
+
+    <!-- BINGO PANEL -->
+    <section class="panel active" id="panel-bingo">
+      <div class="card-header">
+        <div class="who">Playing as: <b id="whoName"></b></div>
+        <button class="link-btn" onclick="changeName()">not you?</button>
+      </div>
+      <div class="bingo-banner" id="bingoBanner">🎉 BINGO! Announce it loudly. 🎉</div>
+      <div class="bingo-grid" id="bingoGrid"></div>
+      <div class="btn-row">
+        <button class="btn secondary" onclick="reshuffleCard()">New card (coward's option)</button>
+      </div>
+    </section>
+
+    <!-- SPORTSBOOK PANEL -->
+    <section class="panel" id="panel-book">
+      <p style="font-size:13px;color:#5c4c30;margin-top:0;">Pride only. No real money. Fake dignity is on the line.</p>
+      <div id="marketsList"></div>
+
+      <details class="admin-box">
+        <summary>Judge's table (enter official results after the parade)</summary>
+        <div id="adminMarkets" style="margin-top:10px;"></div>
+        <div class="btn-row">
+          <button class="btn grass" onclick="saveResults()">Lock in official results</button>
+        </div>
+      </details>
+    </section>
+
+    <!-- TOTE BOARD / LEADERBOARD PANEL -->
+    <section class="panel" id="panel-board">
+      <div class="toteboard">
+        <h3>★ LIVE FAMILY STANDINGS ★</h3>
+        <div id="leaderboardList"></div>
+      </div>
+      <p style="font-size:11px;color:#8a7a54;text-align:center;margin-top:10px;">
+        Points = 1 per correct bet, +5 for BINGO. Marks shown are squares filled, not which ones — some mystery preserved.
+      </p>
+    </section>
+
+  </div>
+
+  <footer class="credits">BELLEVUE PARADE BINGO &mdash; built out of family love and mild competitiveness</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   CONFIG — Josh, edit these two things before you deploy:
+
+   1) FIREBASE_CONFIG: paste your free Firebase project's config
+      (Firebase console -> Project settings -> your web app).
+      This is what makes everyone's phones sync live.
+
+   2) ADMIN_CODE: whatever password the "judge" (whoever tallies
+      the official results after the parade) has to type in.
+   ============================================================ */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBeD_XwXLG5Sj-wMaJcrGGyh3Hdnd5b2mI",
+  authDomain: "bingo-2f2b0.firebaseapp.com",
+  databaseURL: "https://bingo-2f2b0-default-rtdb.firebaseio.com",
+  projectId: "bingo-2f2b0",
+  storageBucket: "bingo-2f2b0.firebasestorage.app",
+  messagingSenderId: "425964490974",
+  appId: "1:425964490974:web:d042c1e03ef4d61da6b24f"
+};
+const ADMIN_CODE = "GOBIGRED";
+const ROOM = "bellevue-parade-2026"; // change the year each year and everyone starts fresh
+
+/* ============================================================
+   BINGO SQUARE POOL — 24 items get drawn per card (+1 free space)
+   ============================================================ */
+const ITEM_POOL = [
+  "A tractor older than someone's grandpa",
+  "Candy thrown hits a kid directly in the face",
+  "A local politician walking & waving like it's a real job",
+  "A fire truck sirens 'just because'",
+  "A dog in more patriotic gear than any human present",
+  "Someone's cooler is bigger than their kid",
+  "Marching band hits a note not in the sheet music",
+  "A float that is 100% just a flatbed with hay bales",
+  "Shriners doing donuts in tiny cars",
+  "Someone yells 'THROW HARDER' at the candy people",
+  "A kid full-sprints into the street, nearly clotheslined",
+  "VFW color guard passes — everyone goes quiet for 4 seconds",
+  "Ambulance brings up the rear, lights on, zero urgency",
+  "A float advertising a business that closed 2 years ago",
+  "Someone is visibly sunburned before 10am",
+  "A tractor pulling a wagon of waving relatives",
+  "Local queen/princess waves from a convertible",
+  "A parade horse leaves a 'surprise' in the street",
+  "Someone's speaker plays a song with zero patriotic content",
+  "A kid loses a balloon — full meltdown",
+  "A hand-painted church float banner",
+  "Bagpipes. Just bagpipes.",
+  "A golf cart decorated better than any actual float",
+  "A classic car with a bumper sticker older than the car",
+  "Someone hands out pens/koozies personally",
+  "Someone asks 'is this the whole parade?' 12 minutes in",
+  "A flag so big it needs two people to carry it",
+  "A tractor with a flag bigger than the tractor",
+  "A float that was clearly finished this morning",
+  "A marching band member who does NOT want to be there",
+  "A mini tractor driven by a kid under 10",
+  "Someone's dog howls at a siren",
+  "The national anthem, sung slightly off-key nearby",
+  "A float throws candy so old it's basically a fossil",
+  "Someone says 'we should've brought more chairs'"
+];
+const FREE_TEXT = "FREE: someone's lawn chair has been here since 6am";
+
+/* ============================================================
+   PROP BETS
+   ============================================================ */
+const BETS = [
+  {id:"tractors50", label:"Total tractors in the parade", sub:"The reasonable line.", type:"ou", line:50.5},
+  {id:"tractors75", label:"Total tractors in the parade", sub:"The 'we live in Iowa' line.", type:"ou", line:75.5},
+  {id:"firetrucks", label:"Fire trucks / emergency vehicles", sub:"Sirens optional, judgment is not.", type:"ou", line:3.5},
+  {id:"dogs", label:"Dogs in patriotic costume", sub:"Bandanas count. Sunglasses count double in spirit only.", type:"ou", line:2.5},
+  {id:"shriners", label:"Shriner mini-vehicles doing donuts", sub:"", type:"ou", line:5.5},
+  {id:"candy", label:"Pieces of candy OUR family catches", sub:"Honor system. Mostly.", type:"ou", line:40.5},
+  {id:"ontime", label:"Parade starts within 10 min of schedule", sub:"", type:"yn"},
+  {id:"cry", label:"A kid cries over lost candy/balloon", sub:"Before the parade ends.", type:"yn"},
+  {id:"breakdown", label:"A float or vehicle stalls/breaks down", sub:"", type:"yn"},
+  {id:"biggerlast", label:"Someone says 'bigger than last year'", sub:"Out loud. Within earshot.", type:"yn"}
+];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let db, playerId, playerName, myCard = [], myMarks = {};
+let playersCache = {}, betsCache = {}, resultsCache = {};
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* seeded shuffle so each player gets a stable-but-different card */
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  }
+}
+function hashStr(s){
+  let h = 0;
+  for(let i=0;i<s.length;i++){ h = (Math.imul(31,h) + s.charCodeAt(i))|0; }
+  return h;
+}
+function buildCard(seedStr){
+  const rand = mulberry32(hashStr(seedStr));
+  const pool = [...ITEM_POOL];
+  for(let i=pool.length-1;i>0;i--){
+    const j = Math.floor(rand()*(i+1));
+    [pool[i],pool[j]] = [pool[j],pool[i]];
+  }
+  const picks = pool.slice(0,24);
+  const grid = [];
+  let p = 0;
+  for(let i=0;i<25;i++){
+    if(i===12){ grid.push(FREE_TEXT); }
+    else { grid.push(picks[p++]); }
+  }
+  return grid;
+}
+
+/* ============================================================
+   INIT / LOGIN
+   ============================================================ */
+window.addEventListener('load', () => {
+  try{
+    firebase.initializeApp(FIREBASE_CONFIG);
+    db = firebase.database();
+  }catch(e){
+    console.error(e);
+  }
+
+  const savedId = localStorage.getItem('parade_pid');
+  const savedName = localStorage.getItem('parade_name');
+  if(savedId && savedName){
+    playerId = savedId; playerName = savedName;
+    enterApp();
+  }
+});
+
+function joinGame(){
+  const val = document.getElementById('nameInput').value.trim();
+  if(!val){ toast("Type a name — even a nickname works."); return; }
+  playerName = val;
+  playerId = localStorage.getItem('parade_pid') || ('p_' + Math.random().toString(36).slice(2,10));
+  localStorage.setItem('parade_pid', playerId);
+  localStorage.setItem('parade_name', playerName);
+  enterApp();
+}
+
+function changeName(){
+  document.getElementById('login-screen').style.display = 'block';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('nameInput').value = playerName || '';
+}
+
+function enterApp(){
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('whoName').textContent = playerName;
+
+  if(!db){
+    toast("Firebase isn't configured yet — scores won't sync until it is.");
+  }
+
+  setupTabs();
+  loadOrCreateCard();
+  renderMarkets();
+  renderAdminMarkets();
+  listenToPlayers();
+  listenToBets();
+  listenToResults();
+
+  // write my presence
+  if(db){
+    db.ref(`${ROOM}/players/${playerId}/name`).set(playerName);
+  }
+}
+
+/* ============================================================
+   TABS
+   ============================================================ */
+function setupTabs(){
+  document.querySelectorAll('.tab-btn').forEach(btn=>{
+    btn.onclick = () => {
+      document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+    };
+  });
+}
+
+/* ============================================================
+   BINGO CARD
+   ============================================================ */
+function loadOrCreateCard(){
+  if(db){
+    db.ref(`${ROOM}/players/${playerId}/seed`).once('value').then(snap=>{
+      let seed = snap.val();
+      if(!seed){
+        seed = playerId + '_' + Date.now();
+        db.ref(`${ROOM}/players/${playerId}/seed`).set(seed);
+      }
+      myCard = buildCard(seed);
+      renderCard();
+    });
+    db.ref(`${ROOM}/players/${playerId}/marks`).on('value', snap=>{
+      myMarks = snap.val() || {12:true};
+      renderCard();
+    });
+  } else {
+    myCard = buildCard(playerId + '_local');
+    myMarks = {12:true};
+    renderCard();
+  }
+}
+
+function reshuffleCard(){
+  if(!confirm("New card resets your progress on this card. Continue?")) return;
+  const seed = playerId + '_' + Date.now();
+  if(db){
+    db.ref(`${ROOM}/players/${playerId}/seed`).set(seed);
+    db.ref(`${ROOM}/players/${playerId}/marks`).set({12:true});
+    db.ref(`${ROOM}/players/${playerId}/bingo`).set(false);
+  } else {
+    myCard = buildCard(seed);
+    myMarks = {12:true};
+    renderCard();
+  }
+  document.getElementById('bingoBanner').classList.remove('show');
+}
+
+function renderCard(){
+  const grid = document.getElementById('bingoGrid');
+  grid.innerHTML = '';
+  myCard.forEach((text, i) => {
+    const div = document.createElement('div');
+    div.className = 'sq' + (i===12 ? ' free' : '') + (myMarks[i] ? ' marked' : '');
+    div.textContent = text;
+    if(i!==12){
+      div.onclick = () => toggleSquare(i);
+    }
+    grid.appendChild(div);
+  });
+  checkBingo();
+}
+
+function toggleSquare(i){
+  myMarks[i] = !myMarks[i];
+  if(!myMarks[i]) delete myMarks[i];
+  if(db){
+    db.ref(`${ROOM}/players/${playerId}/marks`).set(myMarks);
+  } else {
+    renderCard();
+  }
+}
+
+function checkBingo(){
+  const m = (i) => i===12 || !!myMarks[i];
+  const lines = [];
+  for(let r=0;r<5;r++) lines.push([0,1,2,3,4].map(c=>r*5+c));
+  for(let c=0;c<5;c++) lines.push([0,1,2,3,4].map(r=>r*5+c));
+  lines.push([0,6,12,18,24]);
+  lines.push([4,8,12,16,20]);
+  const hasBingo = lines.some(line => line.every(m));
+  const banner = document.getElementById('bingoBanner');
+  if(hasBingo){
+    banner.classList.add('show');
+    if(db){
+      db.ref(`${ROOM}/players/${playerId}/bingo`).once('value').then(s=>{
+        if(!s.val()){
+          db.ref(`${ROOM}/players/${playerId}/bingo`).set(true);
+          db.ref(`${ROOM}/players/${playerId}/bingoAt`).set(Date.now());
+        }
+      });
+    }
+  } else {
+    banner.classList.remove('show');
+  }
+}
+
+/* ============================================================
+   SPORTSBOOK
+   ============================================================ */
+function renderMarkets(){
+  const wrap = document.getElementById('marketsList');
+  wrap.innerHTML = '';
+  BETS.forEach(bet => {
+    const div = document.createElement('div');
+    div.className = 'market';
+    const options = bet.type === 'ou'
+      ? [{key:'over', label:`Over ${bet.line}`}, {key:'under', label:`Under ${bet.line}`}]
+      : [{key:'yes', label:'Yes'}, {key:'no', label:'No'}];
+
+    div.innerHTML = `
+      <h3>${bet.label}${bet.type==='ou' ? ` — line: ${bet.line}` : ''}</h3>
+      ${bet.sub ? `<div class="sub">${bet.sub}</div>` : ''}
+      <div class="pick-row" id="picks-${bet.id}"></div>
+      <div class="tally" id="tally-${bet.id}"></div>
+      <div id="result-${bet.id}"></div>
+    `;
+    wrap.appendChild(div);
+
+    const pickRow = div.querySelector(`#picks-${bet.id}`);
+    options.forEach(opt => {
+      const b = document.createElement('button');
+      b.className = 'pick-btn';
+      b.textContent = opt.label;
+      b.onclick = () => makePick(bet.id, opt.key);
+      pickRow.appendChild(b);
+    });
+  });
+}
+
+function makePick(betId, key){
+  const locked = resultsCache[betId] !== undefined;
+  if(locked){ toast("Results are already locked in for this one."); return; }
+  if(db){
+    db.ref(`${ROOM}/bets/${betId}/${playerId}`).set(key);
+  } else {
+    betsCache[betId] = betsCache[betId] || {};
+    betsCache[betId][playerId] = key;
+    renderMarketState();
+  }
+}
+
+function listenToBets(){
+  if(!db) return;
+  db.ref(`${ROOM}/bets`).on('value', snap => {
+    betsCache = snap.val() || {};
+    renderMarketState();
+  });
+}
+function listenToResults(){
+  if(!db) return;
+  db.ref(`${ROOM}/results`).on('value', snap => {
+    resultsCache = snap.val() || {};
+    renderMarketState();
+    renderLeaderboard();
+  });
+}
+
+function renderMarketState(){
+  BETS.forEach(bet => {
+    const picks = betsCache[bet.id] || {};
+    const myPick = picks[playerId];
+    document.querySelectorAll(`#picks-${bet.id} .pick-btn`).forEach((btn, idx) => {
+      const key = bet.type === 'ou' ? (idx===0?'over':'under') : (idx===0?'yes':'no');
+      btn.classList.toggle('selected', myPick === key);
+    });
+
+    const total = Object.keys(picks).length;
+    let tallyText = '';
+    if(bet.type === 'ou'){
+      const overCt = Object.values(picks).filter(v=>v==='over').length;
+      const underCt = total - overCt;
+      tallyText = `<b>${overCt}</b> over &middot; <b>${underCt}</b> under &middot; ${total} pick${total===1?'':'s'} in`;
+    } else {
+      const yesCt = Object.values(picks).filter(v=>v==='yes').length;
+      const noCt = total - yesCt;
+      tallyText = `<b>${yesCt}</b> yes &middot; <b>${noCt}</b> no &middot; ${total} pick${total===1?'':'s'} in`;
+    }
+    const tallyEl = document.getElementById(`tally-${bet.id}`);
+    if(tallyEl) tallyEl.innerHTML = tallyText;
+
+    const resultEl = document.getElementById(`result-${bet.id}`);
+    if(resultEl){
+      if(resultsCache[bet.id] !== undefined){
+        const r = resultsCache[bet.id];
+        const displayResult = bet.type === 'ou' ? `Official count: ${r}` : `Official answer: ${r === 'yes' ? 'Yes' : 'No'}`;
+        resultEl.innerHTML = `<div class="result-line">🔒 LOCKED — ${displayResult}</div>`;
+      } else {
+        resultEl.innerHTML = '';
+      }
+    }
+  });
+}
+
+/* ============================================================
+   ADMIN / RESULTS ENTRY
+   ============================================================ */
+function renderAdminMarkets(){
+  const wrap = document.getElementById('adminMarkets');
+  wrap.innerHTML = '';
+  BETS.forEach(bet => {
+    const row = document.createElement('div');
+    row.className = 'admin-market';
+    if(bet.type === 'ou'){
+      row.innerHTML = `
+        <label>${bet.label} (line ${bet.line})</label>
+        <input type="number" step="1" id="admin-${bet.id}" placeholder="actual count">
+      `;
+    } else {
+      row.innerHTML = `
+        <label>${bet.label}</label>
+        <select id="admin-${bet.id}">
+          <option value="">--</option>
+          <option value="yes">Yes</option>
+          <option value="no">No</option>
+        </select>
+      `;
+    }
+    wrap.appendChild(row);
+  });
+}
+
+function saveResults(){
+  const code = prompt("Judge's passcode:");
+  if(code !== ADMIN_CODE){ toast("Nope. Ask whoever set up the app."); return; }
+  const updates = {};
+  BETS.forEach(bet => {
+    const el = document.getElementById(`admin-${bet.id}`);
+    const val = el.value;
+    if(val === '' || val === null) return;
+    if(bet.type === 'ou'){
+      const n = parseFloat(val);
+      updates[bet.id] = n > bet.line ? 'over' : 'under';
+    } else {
+      updates[bet.id] = val;
+    }
+  });
+  if(Object.keys(updates).length === 0){ toast("Enter at least one result first."); return; }
+  if(db){
+    db.ref(`${ROOM}/results`).update(updates);
+  } else {
+    resultsCache = {...resultsCache, ...updates};
+    renderMarketState();
+    renderLeaderboard();
+  }
+  toast("Official results locked in. No refunds, this is pride only.");
+}
+
+/* ============================================================
+   LEADERBOARD
+   ============================================================ */
+function listenToPlayers(){
+  if(!db) return;
+  db.ref(`${ROOM}/players`).on('value', snap => {
+    playersCache = snap.val() || {};
+    renderLeaderboard();
+  });
+}
+
+function renderLeaderboard(){
+  const list = document.getElementById('leaderboardList');
+  if(!list) return;
+  const ids = Object.keys(playersCache);
+  if(ids.length === 0){
+    list.innerHTML = '<div class="empty-note">Nobody has joined yet. Very sad tote board.</div>';
+    return;
+  }
+  const rows = ids.map(pid => {
+    const p = playersCache[pid];
+    const marksCt = p.marks ? Object.keys(p.marks).length : 0;
+    let betPts = 0;
+    BETS.forEach(bet => {
+      const pick = betsCache[bet.id] ? betsCache[bet.id][pid] : undefined;
+      const result = resultsCache[bet.id];
+      if(pick !== undefined && result !== undefined && pick === result) betPts += 1;
+    });
+    const bingoPts = p.bingo ? 5 : 0;
+    return {
+      name: p.name || '(no name)',
+      marksCt,
+      bingo: !!p.bingo,
+      bingoAt: p.bingoAt || Infinity,
+      points: betPts + bingoPts
+    };
+  });
+  rows.sort((a,b) => b.points - a.points || (a.bingoAt - b.bingoAt));
+  const firstBingoAt = Math.min(...rows.filter(r=>r.bingo).map(r=>r.bingoAt));
+
+  list.innerHTML = rows.map((r,i) => `
+    <div class="trow">
+      <div class="rank">${i+1}</div>
+      <div class="name">${escapeHtml(r.name)}${r.bingo && r.bingoAt===firstBingoAt ? ' <span class="crown">👑</span>' : (r.bingo ? ' 🎉' : '')}</div>
+      <div class="flip">${r.points}</div>
+    </div>
+  `).join('');
+}
+
+function escapeHtml(s){
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+</script>
+</body>
+</html>
