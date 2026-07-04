@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -14,18 +14,18 @@
 
 <style>
   :root{
-    --paper:#EDE3CC;
-    --paper-dark:#E1D2A8;
-    --ink:#2B2118;
-    --barn:#A63D2F;
-    --barn-dark:#7E2E22;
-    --denim:#2F4858;
-    --mustard:#D4A017;
-    --grass:#5C7A4B;
-    --wood:#6B4A32;
-    --wood-dark:#3F2A1B;
-    --cream-card:#FBF6E9;
-    --line:#c9b98d;
+    --paper:#FBFBFA;
+    --paper-dark:#EDEFF5;
+    --ink:#181830;
+    --barn:#B22234;
+    --barn-dark:#7A101B;
+    --denim:#3C3B6E;
+    --mustard:#FFC72C;
+    --grass:#2E7D46;
+    --wood:#2C2B5C;
+    --wood-dark:#12122E;
+    --cream-card:#FFFFFF;
+    --line:#cfd3e0;
     --radius:10px;
   }
   *{box-sizing:border-box;}
@@ -33,7 +33,7 @@
   body{
     background:var(--paper);
     background-image:
-      radial-gradient(circle at 1px 1px, rgba(43,33,24,0.06) 1px, transparent 0);
+      radial-gradient(circle at 1px 1px, rgba(60,59,110,0.10) 1px, transparent 0);
     background-size:22px 22px;
     color:var(--ink);
     font-family:'Source Serif 4', Georgia, serif;
@@ -52,18 +52,24 @@
     height:26px;
     width:100%;
     background:
-      linear-gradient(135deg, var(--barn) 25%, transparent 25.5%) 0 0/20px 26px,
-      linear-gradient(-135deg, var(--denim) 25%, transparent 25.5%) 0 0/20px 26px;
+      linear-gradient(135deg, var(--barn) 25%, transparent 25.5%) 0 0/18px 26px,
+      linear-gradient(-135deg, var(--denim) 25%, transparent 25.5%) 0 0/18px 26px,
+      linear-gradient(#fff, #fff) 0 0/18px 26px;
     background-repeat:repeat-x;
-    opacity:0.9;
+  }
+  .stripe-bar{
+    height:12px;
+    width:100%;
+    background:repeating-linear-gradient(to right, var(--barn) 0 24px, #fff 24px 48px);
   }
 
   .wrap{max-width:760px;margin:0 auto;padding:0 16px;}
 
   header.top{
     background:var(--wood-dark);
-    background-image: repeating-linear-gradient(100deg, rgba(255,255,255,0.03) 0 2px, transparent 2px 6px);
-    color:var(--cream-card);
+    background-image: radial-gradient(circle, rgba(255,255,255,0.35) 1.4px, transparent 1.5px);
+    background-size:20px 20px;
+    color:#fff;
     padding:22px 16px 26px;
     text-align:center;
     border-bottom:6px solid var(--barn);
@@ -92,7 +98,8 @@
   #login-screen{max-width:420px;margin:40px auto;padding:0 16px;}
   .ticket{
     background:var(--cream-card);
-    border:2px dashed var(--barn);
+    border:3px dashed var(--barn);
+    box-shadow:0 0 0 3px var(--denim) inset;
     border-radius:var(--radius);
     padding:24px;
     position:relative;
@@ -256,9 +263,11 @@
   /* Tote board leaderboard */
   .toteboard{
     background:var(--wood-dark);
-    background-image:repeating-linear-gradient(95deg, rgba(255,255,255,0.035) 0 3px, transparent 3px 9px);
+    background-image: radial-gradient(circle, rgba(255,255,255,0.3) 1.3px, transparent 1.4px);
+    background-size:18px 18px;
     border-radius:10px;
     padding:14px;
+    border:2px solid var(--barn);
   }
   .toteboard h3{color:var(--mustard);text-align:center;font-size:16px;margin:0 0 12px;}
   .trow{
@@ -338,6 +347,7 @@
     <h1>Parade Bingo &amp;<br>Tote Board</h1>
     <p>Est. whenever someone first got bored during the fire trucks</p>
   </header>
+  <div class="stripe-bar"></div>
 
   <nav class="tabs">
     <button class="tab-btn active" data-tab="bingo">Bingo Card</button>
@@ -387,6 +397,7 @@
 
   </div>
 
+  <div class="stripe-bar"></div>
   <footer class="credits">BELLEVUE PARADE BINGO &mdash; built out of family love and mild competitiveness</footer>
 </div>
 
@@ -675,6 +686,15 @@ function checkBingo(){
     }
   } else {
     banner.classList.remove('show');
+    // if an accidental uncheck breaks a previously-claimed bingo, take it off the board
+    if(db){
+      db.ref(`${ROOM}/players/${playerId}/bingo`).once('value').then(s=>{
+        if(s.val()){
+          db.ref(`${ROOM}/players/${playerId}/bingo`).set(false);
+          db.ref(`${ROOM}/players/${playerId}/bingoAt`).remove();
+        }
+      });
+    }
   }
 }
 
